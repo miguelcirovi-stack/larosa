@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panadería La Rosa - Sistema Administrativo</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+body{
+    background: linear-gradient(135deg,#fbc2eb,#a6c1ee);
+    min-height:100vh;
+}
+
+header{
+    background:#8e2de2;
+    background: linear-gradient(90deg,#8e2de2,#ff416c);
+    color:white;
+    padding:20px;
+    text-align:center;
+    font-size:26px;
+    font-weight:bold;
+    letter-spacing:1px;
+}
+
+.container{
+    max-width:1000px;
+    margin:30px auto;
+    padding:20px;
+}
+
+.nav-buttons{
+    text-align:center;
+    margin-bottom:25px;
+}
+
+.nav-buttons button{
+    padding:12px 25px;
+    margin:10px;
+    border:none;
+    border-radius:8px;
+    background:#2c3e50;
+    color:white;
+    cursor:pointer;
+    font-size:15px;
+    transition:0.3s;
+}
+
+.nav-buttons button:hover{
+    background:#ff416c;
+}
+
+.card{
+    background:white;
+    padding:25px;
+    border-radius:15px;
+    box-shadow:0 10px 25px rgba(0,0,0,0.15);
+    display:none;
+}
+
+.card h2{
+    margin-bottom:20px;
+    color:#2c3e50;
+}
+
+input, select{
+    width:100%;
+    padding:10px;
+    margin:10px 0;
+    border-radius:8px;
+    border:1px solid #ccc;
+}
+
+.btn-primary{
+    background:#ff416c;
+    color:white;
+    border:none;
+    padding:10px;
+    border-radius:8px;
+    cursor:pointer;
+    width:100%;
+    transition:0.3s;
+}
+
+.btn-primary:hover{
+    background:#8e2de2;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:20px;
+}
+
+table th, table td{
+    padding:10px;
+    border-bottom:1px solid #ddd;
+    text-align:left;
+}
+
+.total{
+    margin-top:15px;
+    font-weight:bold;
+    font-size:20px;
+    color:#e74c3c;
+}
+
+.delete-btn{
+    background:#e74c3c;
+    color:white;
+    border:none;
+    padding:5px 10px;
+    border-radius:5px;
+    cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<header>🌹 Panadería La Rosa - Sistema Administrativo</header>
+
+<div class="container">
+
+    <div class="nav-buttons">
+        <button onclick="mostrar('trabajadores')">Crear Trabajadores</button>
+        <button onclick="mostrar('cuentas')">Hacer Cuentas</button>
+    </div>
+
+    <!-- CREAR TRABAJADORES -->
+    <div id="trabajadores" class="card">
+        <h2>Registrar Trabajador</h2>
+        <input type="text" id="nombre" placeholder="Nombre del trabajador">
+        <button class="btn-primary" onclick="agregarTrabajador()">Guardar Trabajador</button>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Trabajadores Registrados</th>
+                </tr>
+            </thead>
+            <tbody id="tablaTrabajadores"></tbody>
+        </table>
+    </div>
+
+    <!-- HACER CUENTAS -->
+    <div id="cuentas" class="card">
+        <h2>Gestión de Deudas</h2>
+
+        <select id="selectTrabajador" onchange="mostrarDeudas()">
+            <option value="">Seleccione trabajador</option>
+        </select>
+
+        <div id="zonaDeudas" style="display:none;">
+            <input type="number" id="deudaInput" placeholder="Valor de la deuda en COP">
+            <button class="btn-primary" onclick="agregarDeuda()">Agregar Deuda</button>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Deuda</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+                <tbody id="tablaDeudas"></tbody>
+            </table>
+
+            <div class="total" id="totalDeuda"></div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+let trabajadores = JSON.parse(localStorage.getItem("trabajadoresLaRosa")) || [];
+
+function guardarDatos(){
+    localStorage.setItem("trabajadoresLaRosa", JSON.stringify(trabajadores));
+}
+
+function formatoCOP(numero){
+    return numero.toLocaleString("es-CO", {
+        style: "currency",
+        currency: "COP",
+        minimumFractionDigits: 0
+    });
+}
+
+function mostrar(seccion){
+    document.getElementById("trabajadores").style.display="none";
+    document.getElementById("cuentas").style.display="none";
+    document.getElementById(seccion).style.display="block";
+    actualizarSelect();
+    actualizarTablaTrabajadores();
+}
+
+function agregarTrabajador(){
+    let nombre = document.getElementById("nombre").value.trim();
+    if(nombre==="") return alert("Ingrese un nombre");
+
+    trabajadores.push({nombre:nombre,deudas:[]});
+    guardarDatos();
+    document.getElementById("nombre").value="";
+    actualizarTablaTrabajadores();
+    actualizarSelect();
+}
+
+function actualizarTablaTrabajadores(){
+    let tabla = document.getElementById("tablaTrabajadores");
+    tabla.innerHTML="";
+    trabajadores.forEach(t=>{
+        tabla.innerHTML+=`<tr><td>${t.nombre}</td></tr>`;
+    });
+}
+
+function actualizarSelect(){
+    let select = document.getElementById("selectTrabajador");
+    select.innerHTML='<option value="">Seleccione trabajador</option>';
+    trabajadores.forEach((t,i)=>{
+        select.innerHTML+=`<option value="${i}">${t.nombre}</option>`;
+    });
+}
+
+function mostrarDeudas(){
+    let index = document.getElementById("selectTrabajador").value;
+    if(index===""){
+        document.getElementById("zonaDeudas").style.display="none";
+        return;
+    }
+    document.getElementById("zonaDeudas").style.display="block";
+    actualizarDeudas();
+}
+
+function agregarDeuda(){
+    let index = document.getElementById("selectTrabajador").value;
+    let valor = parseFloat(document.getElementById("deudaInput").value);
+    if(isNaN(valor)) return alert("Ingrese un valor válido");
+
+    trabajadores[index].deudas.push(valor);
+    guardarDatos();
+    document.getElementById("deudaInput").value="";
+    actualizarDeudas();
+}
+
+function eliminarDeuda(i){
+    let index = document.getElementById("selectTrabajador").value;
+    trabajadores[index].deudas.splice(i,1);
+    guardarDatos();
+    actualizarDeudas();
+}
+
+function actualizarDeudas(){
+    let index = document.getElementById("selectTrabajador").value;
+    let tabla = document.getElementById("tablaDeudas");
+    tabla.innerHTML="";
+    let total=0;
+
+    trabajadores[index].deudas.forEach((d,i)=>{
+        total+=d;
+        tabla.innerHTML+=`
+        <tr>
+            <td>${formatoCOP(d)}</td>
+            <td><button class="delete-btn" onclick="eliminarDeuda(${i})">Eliminar</button></td>
+        </tr>`;
+    });
+
+    document.getElementById("totalDeuda").textContent="Total Adeudado: "+formatoCOP(total);
+}
+
+mostrar("trabajadores");
+</script>
+
+</body>
+</html> 
